@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Lịch phòng Sản xuất chương trình</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b3202a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lịch SXCT">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --red:#b3202a; --red-d:#8f1820; --ink:#1c2230; --muted:#667085; --line:#d9dce3;
+  --page:#eceef2; --paper:#ffffff; --soft:#f6f7f9;
+  --font:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);color:var(--ink);background:var(--page);font-size:15px;line-height:1.45;
+  padding-bottom:env(safe-area-inset-bottom,0px)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #1d6fd8;outline-offset:2px}
+.hidden{display:none!important}
+
+/* ---------- Khung lịch ---------- */
+.wrap{max-width:1180px;margin:0 auto;padding:0 12px 96px}
+.sheet{background:var(--paper);border-radius:0 0 10px 10px;box-shadow:0 2px 14px rgba(20,30,50,.12);overflow:hidden}
+.top{background:var(--red);color:#fff;padding:calc(14px + env(safe-area-inset-top,0px)) 18px 14px;
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.numeral{font-size:clamp(56px,10vw,88px);font-weight:800;line-height:.9;letter-spacing:-2px}
+.titleblock{display:flex;flex-direction:column;gap:2px;min-width:0}
+.titleblock b{font-size:20px;font-weight:600}
+.titleblock span{opacity:.85;font-size:14px}
+.spacer{flex:1}
+.nav{display:flex;gap:6px;flex-wrap:wrap}
+.btn{border:1px solid transparent;border-radius:8px;padding:8px 14px;min-height:40px;font-weight:600;background:var(--soft);color:var(--ink);border-color:var(--line)}
+.btn:hover{background:#eceff3}
+.top .btn{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff}
+.top .btn:hover{background:rgba(255,255,255,.25)}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn.primary:hover{background:var(--red-d)}
+.btn.danger{color:#a4161f;border-color:#e6b4b8;background:#fff}
+.btn.sm{min-height:34px;padding:4px 10px;font-size:14px}
+.icon-btn{width:42px;padding:0;font-size:20px}
+
+.legend{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--soft)}
+.lg{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:3px 11px 3px 8px;font-size:13px;min-height:30px}
+.lg i{width:11px;height:11px;border-radius:50%;background:var(--c)}
+.lg.off{opacity:.45;text-decoration:line-through}
+
+.dow,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.dow div{padding:8px 6px;text-align:center;font-weight:600;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line)}
+.dow div:last-child{color:var(--red)}
+.cell{min-height:118px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px;cursor:pointer;min-width:0;position:relative}
+.cell:nth-child(7n){border-right:0}
+.cell.out{background:var(--soft)}
+.cell.out .dn{color:#a3a9b5}
+.dn{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;border-radius:50%;font-weight:600;border:0;background:none;padding:0 4px}
+.cell:nth-child(7n) .dn{color:var(--red)}
+.cell.today .dn{background:var(--red);color:#fff}
+.chips{display:flex;flex-direction:column;gap:3px;margin-top:2px}
+.chip{display:flex;align-items:center;gap:5px;text-align:left;width:100%;border-radius:5px;padding:2px 6px;font-size:12.5px;line-height:1.3;
+  border:1.5px solid var(--c);min-height:24px;overflow:hidden;white-space:nowrap}
+.chip .tag{font-weight:800;font-size:11px;flex:none}
+.chip .nm{overflow:hidden;text-overflow:ellipsis}
+.chip.t-ghihinh{background:var(--c);color:#fff}
+.chip.t-khaosat{background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--ink);border-style:dashed}
+.chip.t-phatsong{background:#fff;color:var(--ink)}
+.chip.t-phatsong .tag{color:var(--c)}
+.chip.virt{opacity:.8}
+.more{font-size:12px;color:var(--muted);padding:0 6px;border:0;background:none;text-align:left}
+.dots{display:none;gap:3px;flex-wrap:wrap;margin-top:3px;padding:0 3px}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.typekey{display:flex;gap:16px;flex-wrap:wrap;padding:8px 14px;font-size:13px;color:var(--muted)}
+.typekey b{color:var(--ink)}
+
+@media(max-width:720px){
+  .cell{min-height:62px;padding:2px}
+  .chips{display:none}
+  .dots{display:flex}
+  .top{padding-left:12px;padding-right:12px}
+  .wrap{padding-left:0;padding-right:0}
+  .sheet{border-radius:0}
+}
+
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;box-shadow:0 4px 16px rgba(0,0,0,.28);border-radius:99px;padding:12px 20px;min-height:48px}
+.demo-banner{background:#fff4d6;color:#6b4e00;padding:8px 14px;font-size:13px;text-align:center}
+
+/* ---------- Cửa sổ ---------- */
+.overlay{position:fixed;inset:0;background:rgba(20,25,40,.5);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:#fff;border-radius:12px;width:min(640px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.modal.wide{width:min(980px,100%)}
+.mh{display:flex;align-items:flex-start;gap:10px;padding:16px 18px 12px;border-bottom:4px solid var(--c,var(--red));position:sticky;top:0;background:#fff;z-index:2}
+.mh h2{margin:0;font-size:20px;line-height:1.25}
+.mh .sub{color:var(--muted);font-size:14px;margin-top:2px}
+.mh .x{margin-left:auto;border:0;background:none;font-size:28px;line-height:1;padding:0 6px;color:var(--muted)}
+.mb{padding:14px 18px 18px}
+.mb h3{margin:18px 0 6px;font-size:15px}
+.mb h3:first-child{margin-top:0}
+.mf{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:0;background:#fff}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;background:var(--soft);border:1px solid var(--line)}
+.badge.done{background:#e3f4e8;border-color:#a9d9b7;color:#14532d}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;margin:0}
+.kv dt{color:var(--muted)} .kv dd{margin:0}
+.role{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;padding:5px 0;border-bottom:1px solid var(--soft)}
+.role .rl{color:var(--muted)}
+.role .miss{color:#a4161f;font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:99px;padding:1px 10px;margin:2px 4px 2px 0;font-size:14px}
+.pill button{border:0;background:none;padding:0 2px;font-size:17px;line-height:1;color:var(--muted)}
+.ep{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:8px}
+.ep h4{margin:0 0 4px;font-size:14px;color:var(--muted)}
+.hh{padding:6px 0;border-top:1px solid var(--soft)} .hh:first-of-type{border-top:0}
+.hh b{display:block}
+.hh span{color:var(--muted);font-size:14px;display:block}
+.related{display:flex;flex-direction:column;gap:6px}
+.related button{text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 12px}
+.empty{color:var(--muted);font-style:italic}
+
+/* ---------- Biểu mẫu ---------- */
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.fg .full{grid-column:1/-1}
+label{display:flex;flex-direction:column;gap:3px;font-weight:600;font-size:14px}
+input,select,textarea{border:1px solid #b9bfcb;border-radius:8px;padding:8px 10px;min-height:42px;background:#fff;font-weight:400;width:100%}
+textarea{min-height:64px;resize:vertical}
+.hh-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px}
+.hh-row .cap{grid-column:1/-1;font-size:13px;color:var(--muted);font-weight:600}
+.hint{font-weight:400;color:var(--muted);font-size:13px}
+.ek{margin-bottom:8px}
+@media(max-width:560px){.fg{grid-template-columns:1fr}.hh-row{grid-template-columns:1fr}
+  .overlay{padding:0;align-items:flex-end}.modal{border-radius:14px 14px 0 0;max-height:94vh}.kv,.role{grid-template-columns:90px 1fr}}
+
+/* ---------- Đăng nhập ---------- */
+.gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--red)}
+.gcard{background:#fff;border-radius:14px;padding:26px 22px;width:min(420px,100%);box-shadow:0 14px 44px rgba(0,0,0,.35)}
+.gcard h1{margin:0 0 4px;font-size:24px;line-height:1.2}
+.gcard p{margin:0 0 16px;color:var(--muted)}
+.gcard form{display:flex;flex-direction:column;gap:12px}
+.tabs{display:flex;gap:4px;margin-bottom:14px;background:var(--soft);padding:4px;border-radius:10px}
+.tabs button{flex:1;border:0;background:none;padding:9px;border-radius:8px;font-weight:600;color:var(--muted)}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.err{color:#a4161f;font-size:14px;min-height:20px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:99px;z-index:90;max-width:90vw;font-size:14px}
+
+/* ---------- Báo cáo ---------- */
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th,.tbl td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.tbl th{background:var(--soft);position:sticky;top:0}
+.scroll{overflow:auto;max-height:52vh;border-radius:6px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:end}
+.toolbar label{min-width:150px}
+
+@media(prefers-reduced-motion:no-preference){.overlay{animation:fade .12s ease-out}@keyframes fade{from{opacity:0}}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<datalist id="dl-all"></datalist>
+
+<script>
+/* =====================================================================
+   CẤU HÌNH: dán địa chỉ Web app của Apps Script vào đây.
+   Để trống = chế độ dùng thử (dữ liệu lưu trong máy, không cần máy chủ).
+   ===================================================================== */
+const CONFIG = { API_URL: "https://script.google.com/macros/s/AKfycbw9GlCCoKG7WKnlHzjsypt47OiCrx7sH3iakbGDAMNl_gsz6lZDPIk2fVLDmzSModLM/exec" };
+
+const ROLES = { daodien:'Đạo diễn', bientap:'Biên tập', quayphim:'Quay phim', kythuat:'Kỹ thuật', dienvien:'Diễn viên' };
+const ROLE_ALL = Object.assign({ truongphong:'Trưởng phòng' }, ROLES);
+const TYPES = { khaosat:'Khảo sát', ghihinh:'Ghi hình', phatsong:'Phát sóng' };
+const TAGS = { khaosat:'KS', ghihinh:'GH', phatsong:'PS' };
+const WD = ['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'];
+
+/* ---------- tiện ích ---------- */
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
+const vn = s => { if(!s) return ''; const [y,m,d] = s.split('-'); return `${d}/${m}/${y}`; };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = id => document.getElementById(id);
+
+const S = { code:'', user:'', token:'', me:null, programs:[], events:[], users:[], v:{},
+            month:new Date(new Date().getFullYear(), new Date().getMonth(), 1), hidden:new Set() };
+
+const prog = id => S.programs.find(p => p.id === id) ||
+  { id, ten:id, mau:'#555', co_khao_sat:false, so_ct_ngay:0, so_ho_ct:0, ekip:{} };
+const canEdit = () => S.me && (S.me.quantri || ['daodien','bientap','truongphong'].includes(S.me.vaitro));
+const rolesOf = p => Object.keys(p.ekip || {}).length ? Object.keys(p.ekip) : Object.keys(ROLES);
+const evEnd = e => e.den_ngay || e.tu_ngay;
+const typeLabel = (e,p) => (e.loai === 'ghihinh' && !p.co_khao_sat) ? 'Thực hiện' : TYPES[e.loai];
+const tagOf = (e,p) => (e.loai === 'ghihinh' && !p.co_khao_sat) ? 'TH' : TAGS[e.loai];
+function statusesOf(p, loai){
+  if (!p.co_khao_sat) return ['Dự kiến','Đã thực hiện'];
+  return { khaosat:['Chờ khảo sát','Đã khảo sát','Đủ hộ'], ghihinh:['Chờ ghi hình','Đã ghi hình'], phatsong:['Chờ phát sóng','Đã phát sóng'] }[loai];
+}
+const isDone = t => /^Đã /.test(t || '');
+
+function toast(msg){
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+
+/* ---------- gọi máy chủ ---------- */
+async function api(action, data = {}){
+  if (!CONFIG.API_URL) return Demo.call(action, data);
+  const body = { action, code:S.code, user:S.user, token:S.token, ...data };
+  let res;
+  try {
+    res = await fetch(CONFIG.API_URL, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(body) });
+  } catch (e) { throw new Error('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.'); }
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error || 'Có lỗi xảy ra.');
+  return j;
+}
+
+/* ---------- chế độ dùng thử (không cần máy chủ) ---------- */
+const SEED_PROGRAMS = (() => {
+  const nhanai = { daodien:2, bientap:2, quayphim:5, kythuat:2, dienvien:0 };
+  const P = (id,ten,mau,ks,ct,ho,lap,ekip) => ({ id, ten, mau, co_khao_sat:ks, so_ct_ngay:ct, so_ho_ct:ho, lap_lai:lap, ekip });
+  return [
+    P('cxna','Chuyến xe nhân ái','#1f6f8b',true,2,2,'',nhanai),
+    P('tsnt','Thắp sáng niềm tin','#c77d0a',true,2,2,'',nhanai),
+    P('ttgc','Thần tài gõ cửa','#7a4fb0',true,2,2,'',nhanai),
+    P('dcnd','Địa chỉ nhân đạo','#2e8b57',true,2,2,'',nhanai),
+    P('txs','Trực tiếp xổ số','#a8326b',false,0,0,'FRI',{ daodien:1, quayphim:4, kythuat:2 }),
+    P('pcd','Phối hợp trực tiếp phòng chuyên đề','#4a5568',false,0,0,'',{}),
+    P('tkc','Trực tiếp các chương trình khác','#5b6b3a',false,0,0,'',{}),
+    P('hth','Quay hậu trường phim, giải trí TPHCM','#8a5a44',false,0,0,'',{})
+  ];
+})();
+const Demo = {
+  key:'lich_sxct_demo',
+  db(){
+    let d = JSON.parse(localStorage.getItem(this.key) || 'null');
+    if (!d) {
+      const t = new Date(), D = n => ymd(new Date(t.getFullYear(), t.getMonth(), n));
+      const ho = [1,2,3,4].map(i => ({ ten:`Hộ mẫu ${i}`, dc:`Ấp ${i}, xã mẫu`, hc:'Hoàn cảnh khó khăn (dữ liệu mẫu)', sdt:`090000000${i}` }));
+      const ek = { daodien:['Đạo diễn A','Đạo diễn B'], bientap:['Biên tập C','Biên tập D'], quayphim:['Quay phim 1','Quay phim 2','Quay phim 3','Quay phim 4','Quay phim 5'], kythuat:['Kỹ thuật X','Kỹ thuật Y'] };
+      const E = (id,loai,ngay,gio,dd,tt,ekip,h) => ({ id, nhom:'d1', chuong_trinh:'cxna', loai, tu_ngay:D(ngay), den_ngay:'', gio, dia_diem:dd, trang_thai:tt, ekip, ho:h, ghi_chu:'', nguoi_tao:'Dùng thử', cap_nhat:'' });
+      d = { programs:SEED_PROGRAMS, events:[
+        E('d1','khaosat',3,'08:00','Huyện mẫu','Đủ hộ',{ bientap:['Biên tập C'], quayphim:['Quay phim 1'] },ho),
+        E('d2','ghihinh',10,'07:00','Huyện mẫu','Chờ ghi hình',ek,ho),
+        E('d3','phatsong',24,'11:30','Đài PT-TH Vĩnh Long','Chờ phát sóng',{},[])
+      ]};
+      this.put(d);
+    }
+    return d;
+  },
+  put(d){ localStorage.setItem(this.key, JSON.stringify(d)); },
+  async call(a, p){
+    const d = this.db();
+    if (a === 'load') return { ok:true, me:S.me, programs:d.programs, events:d.events, users:[] };
+    if (a === 'saveEvent'){
+      const ev = { ...p.ev }; ev.id = ev.id || Math.random().toString(36).slice(2,10); ev.nhom = ev.nhom || ev.id;
+      const i = d.events.findIndex(x => x.id === ev.id); if (i >= 0) d.events[i] = ev; else d.events.push(ev);
+      this.put(d); return { ok:true, ev };
+    }
+    if (a === 'deleteEvent'){ d.events = d.events.filter(x => x.id !== p.id); this.put(d); return { ok:true }; }
+    return { ok:true, users:[] };
+  }
+};
+
+/* ---------- đăng nhập ---------- */
+function loadSession(){ try { return JSON.parse(localStorage.getItem('lich_sxct_sess') || 'null'); } catch(e){ return null; } }
+function saveSession(){ localStorage.setItem('lich_sxct_sess', JSON.stringify({ code:S.code, user:S.user, token:S.token })); }
+function logout(){ localStorage.removeItem('lich_sxct_sess'); S.token = ''; S.user = ''; gate(); }
+
+async function boot(){
+  if (!CONFIG.API_URL){ S.me = { ten:'Người dùng thử', vaitro:'truongphong', quantri:true }; return start(); }
+  const ses = loadSession();
+  if (ses){ Object.assign(S, ses); try { return await start(); } catch(e){} }
+  gate();
+}
+
+function gate(codeOk, names){
+  $('modal').innerHTML = '';
+  const saved = S.code || (loadSession() || {}).code || '';
+  if (!codeOk){
+    $('app').innerHTML = `<div class="gate"><div class="gcard">
+      <h1>Lịch phòng Sản xuất chương trình</h1><p>Đài Phát thanh - Truyền hình Vĩnh Long</p>
+      <form id="fcode"><label>Mã vào của phòng<input id="code" type="password" autocomplete="off" value="${esc(saved)}" required></label>
+      <div class="err" id="err"></div><button class="btn primary">Tiếp tục</button></form></div></div>`;
+    $('fcode').onsubmit = async e => {
+      e.preventDefault(); S.code = $('code').value.trim();
+      try { const r = await api('names'); gate(true, r.users); } catch(x){ $('err').textContent = x.message; }
+    };
+    return;
+  }
+  const opts = names.map(u => `<option value="${esc(u.ten)}">${esc(u.ten)} (${ROLE_ALL[u.vaitro] || ''})</option>`).join('');
+  $('app').innerHTML = `<div class="gate"><div class="gcard">
+    <h1>Bạn là ai?</h1><p>Chọn tên và nhập PIN 4 số.</p>
+    <div class="tabs"><button id="t1" class="on">Đăng nhập</button><button id="t2">Khai báo tên mới</button></div>
+    <form id="flogin"><label>Tên<select id="lu">${opts || '<option value="">Chưa có tên nào</option>'}</select></label>
+      <label>PIN<input id="lp" type="password" inputmode="numeric" maxlength="4" pattern="\\d{4}" autocomplete="off" required></label>
+      <div class="err" id="err"></div><button class="btn primary">Vào lịch</button></form>
+    <form id="freg" class="hidden"><label>Họ tên<input id="rn" required autocomplete="off"></label>
+      <label>Vai trò<select id="rr">${Object.entries(ROLES).map(([k,v]) => `<option value="${k}">${v}</option>`).join('')}</select></label>
+      <label>Đặt PIN 4 số<input id="rp" type="password" inputmode="numeric" maxlength="4" pattern="\\d{4}" autocomplete="off" required></label>
+      <div class="err" id="err2"></div><button class="btn primary">Khai báo</button></form>
+  </div></div>`;
+  $('t1').onclick = () => { $('t1').className = 'on'; $('t2').className = ''; $('flogin').classList.remove('hidden'); $('freg').classList.add('hidden'); };
+  $('t2').onclick = () => { $('t2').className = 'on'; $('t1').className = ''; $('freg').classList.remove('hidden'); $('flogin').classList.add('hidden'); };
+  $('flogin').onsubmit = async e => {
+    e.preventDefault();
+    try {
+      const r = await api('login', { user:$('lu').value, pin:$('lp').value });
+      S.user = r.user; S.token = r.token; S.me = r.me; saveSession(); await start();
+    } catch(x){ $('err').textContent = x.message; }
+  };
+  $('freg').onsubmit = async e => {
+    e.preventDefault();
+    try {
+      const r = await api('register', { ten:$('rn').value, vaitro:$('rr').value, pin:$('rp').value });
+      if (r.cho_duyet){ $('err2').style.color = '#14532d'; $('err2').textContent = 'Đã khai báo. Chờ trưởng phòng duyệt rồi đăng nhập.'; }
+      else { const n = await api('names'); gate(true, n.users); }
+    } catch(x){ $('err2').textContent = x.message; }
+  };
+}
+
+async function start(){
+  const r = await api('load');
+  S.me = r.me; S.programs = r.programs; S.events = r.events; S.users = r.users || [];
+  renderMain();
+}
+
+/* ---------- lịch tháng ---------- */
+const WDMAP = { SUN:0, MON:1, TUE:2, WED:3, THU:4, FRI:5, SAT:6 };
+function eventsFor(from, to){
+  const out = S.events.filter(e => e.tu_ngay <= to && evEnd(e) >= from);
+  for (const p of S.programs){
+    if (!(p.lap_lai in WDMAP)) continue;
+    for (let d = pd(from); ymd(d) <= to; d.setDate(d.getDate() + 1)){
+      if (d.getDay() !== WDMAP[p.lap_lai]) continue;
+      const k = ymd(d);
+      if (S.events.some(e => e.chuong_trinh === p.id && e.loai === 'ghihinh' && e.tu_ngay <= k && evEnd(e) >= k)) continue;
+      out.push({ id:`v:${p.id}:${k}`, virtual:true, chuong_trinh:p.id, loai:'ghihinh', tu_ngay:k, den_ngay:k, gio:'', dia_diem:'', trang_thai:'Dự kiến', ekip:{}, ho:[], ghi_chu:'Lịch cố định hàng tuần. Nhập ekip để lưu.' });
+    }
+  }
+  out.forEach(e => { if (e.virtual) S.v[e.id] = e; });
+  return out;
+}
+const findEv = id => S.events.find(e => e.id === id) || S.v[id];
+const dayEvents = (evs, k) => evs.filter(e => e.tu_ngay <= k && evEnd(e) >= k && !S.hidden.has(e.chuong_trinh))
+  .sort((a,b) => (a.gio || '99').localeCompare(b.gio || '99') || a.chuong_trinh.localeCompare(b.chuong_trinh));
+
+function renderMain(){
+  const m = S.month, y = m.getFullYear(), mo = m.getMonth();
+  const lead = (new Date(y,mo,1).getDay() + 6) % 7, dim = new Date(y,mo+1,0).getDate();
+  const weeks = Math.ceil((lead + dim) / 7), start = new Date(y,mo,1 - lead), end = new Date(y,mo,1 - lead + weeks*7 - 1);
+  const evs = eventsFor(ymd(start), ymd(end));
+  const today = ymd(new Date());
+  const inMonth = evs.filter(e => e.tu_ngay <= ymd(new Date(y,mo,dim)) && evEnd(e) >= ymd(new Date(y,mo,1)) && !S.hidden.has(e.chuong_trinh)).length;
+
+  let cells = '';
+  for (let i = 0; i < weeks*7; i++){
+    const d = new Date(y,mo,1 - lead + i), k = ymd(d), list = dayEvents(evs, k), out = d.getMonth() !== mo;
+    const shown = list.slice(0,3);
+    cells += `<div class="cell${out?' out':''}${k===today?' today':''}" data-d="${k}">
+      <button class="dn" aria-label="Xem ngày ${vn(k)}">${d.getDate()}</button>
+      <div class="chips">${shown.map(e => { const p = prog(e.chuong_trinh);
+        return `<button class="chip t-${e.loai}${e.virtual?' virt':''}" style="--c:${esc(p.mau)}" data-id="${esc(e.id)}"><span class="tag">${tagOf(e,p)}</span><span class="nm">${esc(p.ten)}</span></button>`; }).join('')}
+        ${list.length > 3 ? `<button class="more" data-more>+${list.length-3} lịch khác</button>` : ''}</div>
+      <div class="dots">${list.slice(0,6).map(e => `<i style="--c:${esc(prog(e.chuong_trinh).mau)}"></i>`).join('')}</div></div>`;
+  }
+  const legend = S.programs.map(p => `<button class="lg${S.hidden.has(p.id)?' off':''}" style="--c:${esc(p.mau)}" data-p="${esc(p.id)}"><i></i>${esc(p.ten)}</button>`).join('');
+  $('app').innerHTML = `
+    ${CONFIG.API_URL ? '' : '<div class="demo-banner">Chế độ dùng thử: dữ liệu chỉ lưu trong máy này. Gắn địa chỉ Apps Script vào CONFIG.API_URL để dùng chung cả phòng.</div>'}
+    <div class="wrap"><div class="sheet">
+      <div class="top">
+        <div class="numeral">${mo+1}</div>
+        <div class="titleblock"><b>Tháng ${mo+1} năm ${y}</b><span>${inMonth ? `${inMonth} lịch trong tháng` : 'Chưa có lịch'}</span></div>
+        <div class="spacer"></div>
+        <div class="nav">
+          <button class="btn icon-btn" id="prev" aria-label="Tháng trước">‹</button>
+          <button class="btn" id="today">Hôm nay</button>
+          <button class="btn icon-btn" id="next" aria-label="Tháng sau">›</button>
+          <button class="btn" id="rep">Báo cáo tháng</button>
+          ${S.me && S.me.quantri && CONFIG.API_URL ? '<button class="btn" id="adm">Quản lý tên</button>' : ''}
+          ${CONFIG.API_URL ? `<button class="btn" id="out" title="Đăng xuất ${esc(S.user)}">Thoát (${esc(S.user)})</button>` : ''}
+        </div>
+      </div>
+      <div class="legend">${legend}</div>
+      <div class="dow">${['T2','T3','T4','T5','T6','T7','CN'].map(x => `<div>${x}</div>`).join('')}</div>
+      <div class="grid" id="grid">${cells}</div>
+      <div class="typekey"><span><b>GH</b> ghi hình (nền đặc)</span><span><b>KS</b> khảo sát (nét đứt)</span><span><b>PS</b> phát sóng (viền)</span><span><b>TH</b> thực hiện trực tiếp</span></div>
+    </div></div>
+    ${canEdit() ? '<button class="btn primary fab" id="add">+ Thêm lịch</button>' : ''}`;
+
+  $('prev').onclick = () => { S.month = new Date(y, mo-1, 1); renderMain(); };
+  $('next').onclick = () => { S.month = new Date(y, mo+1, 1); renderMain(); };
+  $('today').onclick = () => { const t = new Date(); S.month = new Date(t.getFullYear(), t.getMonth(), 1); renderMain(); };
+  $('rep').onclick = openReport;
+  if ($('adm')) $('adm').onclick = openAdmin;
+  if ($('out')) $('out').onclick = logout;
+  if ($('add')) $('add').onclick = () => openForm({ tu_ngay: ymd(new Date()) });
+  document.querySelectorAll('.lg').forEach(b => b.onclick = () => {
+    S.hidden.has(b.dataset.p) ? S.hidden.delete(b.dataset.p) : S.hidden.add(b.dataset.p); renderMain(); });
+  $('grid').onclick = e => {
+    const chip = e.target.closest('.chip');
+    if (chip) return openDetail(chip.dataset.id);
+    const cell = e.target.closest('.cell'); if (cell) openDay(cell.dataset.d);
+  };
+}
+
+/* ---------- cửa sổ chung ---------- */
+function showModal(html, wide){
+  $('modal').innerHTML = `<div class="overlay" id="ov"><div class="modal${wide?' wide':''}" role="dialog" aria-modal="true">${html}</div></div>`;
+  $('ov').addEventListener('mousedown', e => { if (e.target.id === 'ov') closeModal(); });
+}
+function closeModal(){ $('modal').innerHTML = ''; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+/* ---------- danh sách trong ngày ---------- */
+function openDay(k){
+  const d = pd(k), list = dayEvents(eventsFor(k,k), k);
+  showModal(`<div class="mh"><div><h2>${WD[d.getDay()]}, ${vn(k)}</h2><div class="sub">${list.length ? list.length + ' lịch' : 'Chưa có lịch'}</div></div>
+    <button class="x" onclick="closeModal()" aria-label="Đóng">×</button></div>
+    <div class="mb"><div class="related">${list.map(e => { const p = prog(e.chuong_trinh);
+      return `<button data-id="${esc(e.id)}" style="border-left:6px solid ${esc(p.mau)}"><b>${esc(p.ten)}</b><br><span class="hint">${typeLabel(e,p)}${e.gio ? ' lúc ' + esc(e.gio) : ''}${e.dia_diem ? ', ' + esc(e.dia_diem) : ''}</span></button>`; }).join('') || '<div class="empty">Ngày này chưa có chương trình nào.</div>'}</div></div>
+    ${canEdit() ? `<div class="mf"><button class="btn primary" id="addday">+ Thêm lịch ngày này</button></div>` : ''}`);
+  document.querySelectorAll('.related button').forEach(b => b.onclick = () => openDetail(b.dataset.id));
+  if ($('addday')) $('addday').onclick = () => openForm({ tu_ngay:k });
+}
+
+/* ---------- chi tiết một chương trình ---------- */
+function hoOf(e){
+  if ((e.ho || []).some(h => h.ten)) return e.ho;
+  const g = S.events.filter(x => x.nhom === e.nhom && x.id !== e.id && (x.ho || []).some(h => h.ten))
+    .sort((a,b) => (a.loai === 'ghihinh' ? -1 : 1) - (b.loai === 'ghihinh' ? -1 : 1));
+  return g.length ? g[0].ho : [];
+}
+function hoHtml(p, ho){
+  const per = p.so_ho_ct || ho.length || 1, groups = [];
+  ho.forEach((h,i) => { if (!h.ten) return; const g = Math.floor(i / per); (groups[g] = groups[g] || []).push(h); });
+  const multi = p.so_ct_ngay > 1;
+  let html = '';
+  groups.forEach((g,i) => { if (!g) return;
+    html += `<div class="ep">${multi ? `<h4>Chương trình ${i+1} (quay lần lượt theo thứ tự)</h4>` : ''}${g.map(h => `<div class="hh"><b>${esc(h.ten)}</b>
+      ${h.dc ? `<span>${esc(h.dc)}</span>` : ''}${h.hc ? `<span>${esc(h.hc)}</span>` : ''}
+      ${h.sdt ? `<span><a href="tel:${esc(h.sdt)}">${esc(h.sdt)}</a></span>` : ''}</div>`).join('')}</div>`; });
+  return html;
+}
+function openDetail(id){
+  const e = findEv(id); if (!e) return;
+  const p = prog(e.chuong_trinh), ho = hoOf(e), roles = rolesOf(p);
+  const same = S.events.filter(x => x.nhom === e.nhom && x.id !== e.id && x.nhom).sort((a,b) => a.tu_ngay.localeCompare(b.tu_ngay));
+  const have = new Set([e.loai, ...same.map(x => x.loai)]);
+  const multiDay = e.den_ngay && e.den_ngay !== e.tu_ngay;
+  const ekipHtml = e.loai === 'phatsong' ? '' : `<h3>Ekip</h3>` + roles.map(r => {
+    const names = (e.ekip || {})[r] || [], need = (p.ekip || {})[r] || 0;
+    return `<div class="role"><div class="rl">${ROLES[r]}</div><div>${names.map(n => `<span class="pill">${esc(n)}</span>`).join('') || '<span class="empty">Chưa chọn</span>'}
+      ${need ? `<div class="miss" style="${names.length >= need ? 'color:var(--muted)' : ''}">${names.length}/${need} người</div>` : ''}</div></div>`; }).join('');
+  const addBtns = (canEdit() && p.co_khao_sat && !e.virtual) ? ['khaosat','ghihinh','phatsong'].filter(t => !have.has(t))
+    .map(t => `<button class="btn sm" data-link="${t}">+ Lịch ${TYPES[t].toLowerCase()}</button>`).join('') : '';
+  showModal(`<div class="mh" style="--c:${esc(p.mau)}"><div><h2>${esc(p.ten)}</h2>
+      <div class="sub">${typeLabel(e,p)}, ${WD[pd(e.tu_ngay).getDay()].toLowerCase()} ${vn(e.tu_ngay)}${multiDay ? ' đến ' + vn(e.den_ngay) : ''}</div></div>
+      <button class="x" onclick="closeModal()" aria-label="Đóng">×</button></div>
+    <div class="mb">
+      <dl class="kv"><dt>Trạng thái</dt><dd><span class="badge${isDone(e.trang_thai)?' done':''}">${esc(e.trang_thai)}</span></dd>
+        ${e.gio ? `<dt>Giờ</dt><dd>${esc(e.gio)}</dd>` : ''}${e.dia_diem ? `<dt>Địa điểm</dt><dd>${esc(e.dia_diem)}</dd>` : ''}
+        ${e.ghi_chu ? `<dt>Ghi chú</dt><dd>${esc(e.ghi_chu)}</dd>` : ''}</dl>
+      ${p.so_ho_ct ? `<h3>Các hộ</h3>${hoHtml(p, ho) || '<div class="empty">Chưa có hộ nào.</div>'}` : ''}
+      ${ekipHtml}
+      ${same.length ? `<h3>Các lịch khác của đợt này</h3><div class="related">${same.map(x => `<button data-id="${esc(x.id)}">${typeLabel(x,p)}: ${vn(x.tu_ngay)}${x.gio ? ' lúc ' + esc(x.gio) : ''} (${esc(x.trang_thai)})</button>`).join('')}</div>` : ''}
+      ${e.cap_nhat ? `<p class="hint">Cập nhật: ${esc(e.cap_nhat)}</p>` : ''}
+    </div>
+    ${canEdit() ? `<div class="mf">${e.virtual ? '<button class="btn primary" id="edit">Nhập ekip và lưu</button>' : '<button class="btn primary" id="edit">Sửa</button>'}
+      ${addBtns}${e.virtual ? '' : '<button class="btn danger sm" id="del" style="margin-left:auto">Xóa</button>'}</div>` : ''}`);
+  document.querySelectorAll('.related button[data-id]').forEach(b => b.onclick = () => openDetail(b.dataset.id));
+  if ($('edit')) $('edit').onclick = () => openForm(e);
+  if ($('del')) $('del').onclick = async () => {
+    if (!confirm(`Xóa lịch ${typeLabel(e,p).toLowerCase()} ${p.ten} ngày ${vn(e.tu_ngay)}?`)) return;
+    try { await api('deleteEvent', { id:e.id }); S.events = S.events.filter(x => x.id !== e.id); closeModal(); renderMain(); toast('Đã xóa lịch'); }
+    catch(x){ toast(x.message); }
+  };
+  document.querySelectorAll('[data-link]').forEach(b => b.onclick = () => {
+    const t = b.dataset.link;
+    openForm({ nhom:e.nhom, chuong_trinh:e.chuong_trinh, loai:t, dia_diem:e.dia_diem, ho: t === 'phatsong' ? [] : JSON.parse(JSON.stringify(ho)), tu_ngay:e.tu_ngay });
+  });
+}
+
+/* ---------- biểu mẫu thêm / sửa lịch ---------- */
+let F = null;
+function openForm(ev){
+  const first = S.programs[0] ? S.programs[0].id : '';
+  F = { id:ev.virtual ? '' : (ev.id || ''), nhom:ev.nhom || '', chuong_trinh:ev.chuong_trinh || first, loai:ev.loai || '',
+        tu_ngay:ev.tu_ngay || ymd(new Date()), den_ngay:(ev.den_ngay && ev.den_ngay !== ev.tu_ngay) ? ev.den_ngay : '',
+        gio:ev.gio || '', dia_diem:ev.dia_diem || '', trang_thai:ev.trang_thai || '',
+        ekip:JSON.parse(JSON.stringify(ev.ekip || {})), ho:JSON.parse(JSON.stringify(ev.ho || [])),
+        ghi_chu:(ev.virtual ? '' : ev.ghi_chu) || '', nguoi_tao:ev.nguoi_tao || '' };
+  normalizeForm(); drawForm();
+}
+function normalizeForm(){
+  const p = prog(F.chuong_trinh);
+  if (!p.co_khao_sat) F.loai = 'ghihinh'; else if (!F.loai) F.loai = 'khaosat';
+  const st = statusesOf(p, F.loai);
+  if (!st.includes(F.trang_thai)) F.trang_thai = st[0];
+  const need = p.so_ct_ngay * p.so_ho_ct;
+  while (F.ho.length < need) F.ho.push({});
+}
+function readForm(){
+  F.chuong_trinh = $('f-ct').value; if ($('f-loai')) F.loai = $('f-loai').value;
+  F.tu_ngay = $('f-tu').value; F.den_ngay = $('f-den').value; F.gio = $('f-gio').value;
+  F.dia_diem = $('f-dd').value; F.trang_thai = $('f-tt').value; F.ghi_chu = $('f-note').value;
+  const rows = [...document.querySelectorAll('.hh-row')];
+  if (rows.length) F.ho = rows.map(r => { const g = k => r.querySelector(`[data-k=${k}]`).value.trim(); return { ten:g('ten'), dc:g('dc'), hc:g('hc'), sdt:g('sdt') }; });
+  document.querySelectorAll('.ek-in').forEach(i => addPerson(i.dataset.r, i.value, true));
+}
+function hhRow(h, i, p){
+  const per = p.so_ho_ct || 1, ep = Math.floor(i / per) + 1, n = (i % per) + 1;
+  return `<div class="hh-row"><div class="cap">${p.so_ct_ngay > 1 ? `Chương trình ${ep}, ` : ''}hộ ${n}</div>
+    <input data-k="ten" placeholder="Tên hộ" value="${esc(h.ten)}" aria-label="Tên hộ">
+    <input data-k="sdt" placeholder="Số điện thoại" inputmode="tel" value="${esc(h.sdt)}" aria-label="Số điện thoại">
+    <input data-k="dc" placeholder="Địa chỉ" value="${esc(h.dc)}" aria-label="Địa chỉ">
+    <input data-k="hc" placeholder="Hoàn cảnh" value="${esc(h.hc)}" aria-label="Hoàn cảnh"></div>`;
+}
+function drawForm(){
+  const p = prog(F.chuong_trinh), ps = F.loai === 'phatsong', roles = rolesOf(p), st = statusesOf(p, F.loai);
+  const isNew = !F.id;
+  showModal(`<div class="mh" style="--c:${esc(p.mau)}"><div><h2>${isNew ? 'Thêm lịch' : 'Sửa lịch'}</h2></div>
+    <button class="x" onclick="closeModal()" aria-label="Đóng">×</button></div>
+    <div class="mb"><div class="fg">
+      <label class="full">Chương trình<select id="f-ct">${S.programs.map(x => `<option value="${esc(x.id)}"${x.id===F.chuong_trinh?' selected':''}>${esc(x.ten)}</option>`).join('')}</select></label>
+      ${p.co_khao_sat ? `<label>Loại lịch<select id="f-loai">${Object.entries(TYPES).map(([k,v]) => `<option value="${k}"${k===F.loai?' selected':''}>${v}</option>`).join('')}</select></label>` : ''}
+      <label>Trạng thái<select id="f-tt">${st.map(s => `<option${s===F.trang_thai?' selected':''}>${s}</option>`).join('')}</select></label>
+      <label>Từ ngày<input id="f-tu" type="date" value="${esc(F.tu_ngay)}" required></label>
+      <label>Đến ngày <span class="hint">(nếu kéo dài nhiều ngày)</span><input id="f-den" type="date" value="${esc(F.den_ngay)}"></label>
+      <label>Giờ<input id="f-gio" type="time" value="${esc(F.gio)}"></label>
+      <label>Địa điểm<input id="f-dd" value="${esc(F.dia_diem)}" placeholder="${p.id === 'hth' ? 'Ví dụ: TPHCM, tên phim trường' : 'Huyện, xã, địa điểm'}"></label>
+    </div>
+    ${!ps && roles.length ? `<h3>Ekip</h3>${roles.map(r => `<div class="ek"><label>${ROLES[r]} <span class="hint" id="cnt-${r}"></span>
+        <input class="ek-in" data-r="${r}" list="dl-${r}" placeholder="Gõ tên rồi bấm Enter" autocomplete="off"></label>
+        <datalist id="dl-${r}">${S.users.filter(u => u.vaitro === r).map(u => `<option value="${esc(u.ten)}">`).join('')}</datalist>
+        <div id="ek-${r}"></div></div>`).join('')}` : ''}
+    ${(p.so_ho_ct && !ps) ? `<h3>Các hộ</h3><div id="hh-list">${F.ho.map((h,i) => hhRow(h,i,p)).join('')}</div><button class="btn sm" type="button" id="addhh">+ Thêm hộ</button>` : ''}
+    ${(p.so_ho_ct && ps) ? '<p class="hint">Danh sách hộ lấy từ lịch ghi hình của cùng đợt.</p>' : ''}
+    <div class="fg" style="margin-top:12px"><label class="full">Ghi chú<textarea id="f-note">${esc(F.ghi_chu)}</textarea></label></div>
+    <p class="err" id="ferr"></p></div>
+    <div class="mf"><button class="btn primary" id="save">Lưu lịch</button><button class="btn" onclick="closeModal()">Hủy</button></div>`);
+
+  roles.forEach(r => drawChips(r));
+  $('f-ct').onchange = () => { readForm(); F.loai = ''; F.trang_thai = ''; F.ekip = {}; normalizeForm(); drawForm(); };
+  if ($('f-loai')) $('f-loai').onchange = () => { readForm(); F.trang_thai = ''; normalizeForm(); drawForm(); };
+  if ($('addhh')) $('addhh').onclick = () => { $('hh-list').insertAdjacentHTML('beforeend', hhRow({}, document.querySelectorAll('.hh-row').length, p)); };
+  document.querySelectorAll('.ek-in').forEach(i => {
+    i.onkeydown = e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addPerson(i.dataset.r, i.value); i.value = ''; } };
+    i.onchange = () => { addPerson(i.dataset.r, i.value); i.value = ''; };
+  });
+  $('modal').onclick = e => {
+    const rm = e.target.closest('[data-rm]'); if (!rm || !F) return;
+    const [r,i] = rm.dataset.rm.split(':'); F.ekip[r].splice(Number(i), 1); drawChips(r);
+  };
+  $('save').onclick = saveForm;
+}
+function addPerson(r, name, quiet){
+  name = (name || '').trim().replace(/\s+/g,' '); if (!name) return;
+  F.ekip[r] = F.ekip[r] || [];
+  if (!F.ekip[r].some(n => n.toLowerCase() === name.toLowerCase())) F.ekip[r].push(name);
+  if (!quiet) drawChips(r);
+}
+function drawChips(r){
+  const box = $('ek-' + r); if (!box) return;
+  const names = F.ekip[r] || [], need = (prog(F.chuong_trinh).ekip || {})[r] || 0;
+  box.innerHTML = names.map((n,i) => `<span class="pill">${esc(n)}<button type="button" data-rm="${r}:${i}" aria-label="Bỏ ${esc(n)}">×</button></span>`).join('');
+  $('cnt-' + r).textContent = need ? `(${names.length}/${need} người)` : (names.length ? `(${names.length} người)` : '');
+}
+function conflicts(){
+  if (F.loai === 'phatsong') return [];
+  const to = F.den_ngay || F.tu_ngay, out = new Set();
+  for (const names of Object.values(F.ekip)) for (const n of names){
+    const key = n.trim().toLowerCase();
+    for (const e of S.events){
+      if (e.id === F.id || e.loai === 'phatsong') continue;
+      if (e.tu_ngay <= to && evEnd(e) >= F.tu_ngay && Object.values(e.ekip || {}).flat().some(x => x.trim().toLowerCase() === key))
+        out.add(`${n}: đã có lịch ${prog(e.chuong_trinh).ten} ngày ${vn(e.tu_ngay)}`);
+    }
+  }
+  return [...out];
+}
+async function saveForm(){
+  readForm();
+  const err = m => { $('ferr').textContent = m; $('modal').querySelector('.modal').scrollTo({ top:99999 }); };
+  if (!F.tu_ngay) return err('Hãy chọn ngày.');
+  if (F.den_ngay && F.den_ngay < F.tu_ngay) return err('Ngày kết thúc phải sau hoặc cùng ngày bắt đầu.');
+  const c = conflicts();
+  if (c.length && !confirm('Có người bị trùng lịch:\n\n' + c.join('\n') + '\n\nVẫn lưu?')) return;
+  const ev = { ...F, den_ngay: F.den_ngay && F.den_ngay !== F.tu_ngay ? F.den_ngay : '', ho: F.ho.filter(h => h.ten || h.dc || h.hc || h.sdt) };
+  if (ev.id.startsWith('v:')) ev.id = '';
+  $('save').disabled = true; $('save').textContent = 'Đang lưu...';
+  try {
+    const r = await api('saveEvent', { ev });
+    const i = S.events.findIndex(x => x.id === r.ev.id);
+    if (i >= 0) S.events[i] = r.ev; else S.events.push(r.ev);
+    const d = pd(r.ev.tu_ngay); S.month = new Date(d.getFullYear(), d.getMonth(), 1);
+    closeModal(); renderMain(); toast('Đã lưu lịch');
+  } catch(x){ $('save').disabled = false; $('save').textContent = 'Lưu lịch'; err(x.message); }
+}
+
+/* ---------- báo cáo cuối tháng ---------- */
+function reportRows(ym, pid){
+  const from = ym + '-01', last = new Date(Number(ym.slice(0,4)), Number(ym.slice(5)), 0).getDate(), to = `${ym}-${pad(last)}`;
+  const ps = new Map(S.events.filter(e => e.loai === 'phatsong').map(e => [e.nhom, e.tu_ngay]));
+  const list = eventsFor(from, to).filter(e => e.loai === 'ghihinh' && (!pid || e.chuong_trinh === pid))
+    .sort((a,b) => a.tu_ngay.localeCompare(b.tu_ngay) || a.chuong_trinh.localeCompare(b.chuong_trinh));
+  const j = (e,r) => ((e.ekip || {})[r] || []).join('; ');
+  const rows = [];
+  for (const e of list){
+    const p = prog(e.chuong_trinh), base = [p.ten, vn(e.tu_ngay) + (e.den_ngay && e.den_ngay !== e.tu_ngay ? ' - ' + vn(e.den_ngay) : ''), vn(ps.get(e.nhom) || '')];
+    const tail = [j(e,'daodien'), j(e,'bientap'), j(e,'quayphim'), j(e,'kythuat'), j(e,'dienvien'), e.dia_diem || ''];
+    const hos = hoOf(e).map((h,i) => ({ h, i })).filter(x => x.h.ten), per = p.so_ho_ct || 1;
+    if (hos.length) hos.forEach(x => rows.push([...base, p.so_ct_ngay > 1 ? String(Math.floor(x.i / per) + 1) : '', x.h.ten, x.h.dc || '', ...tail]));
+    else rows.push([...base, '', '', '', ...tail]);
+  }
+  return rows;
+}
+const REP_HEAD = ['Chương trình','Ngày thực hiện','Ngày phát sóng','Chương trình thứ','Tên hộ','Địa chỉ','Đạo diễn','Biên tập','Quay phim','Kỹ thuật','Diễn viên','Địa điểm'];
+function openReport(){
+  const ym0 = `${S.month.getFullYear()}-${pad(S.month.getMonth()+1)}`;
+  showModal(`<div class="mh"><div><h2>Báo cáo tháng</h2><div class="sub">Dùng để nhập phần mềm nhuận bút</div></div><button class="x" onclick="closeModal()" aria-label="Đóng">×</button></div>
+    <div class="mb"><div class="toolbar">
+      <label>Tháng<input type="month" id="r-m" value="${ym0}"></label>
+      <label>Chương trình<select id="r-p"><option value="">Tất cả</option>${S.programs.map(p => `<option value="${esc(p.id)}">${esc(p.ten)}</option>`).join('')}</select></label>
+      <button class="btn primary" id="r-csv">Tải file Excel (CSV)</button></div>
+      <div class="scroll" id="r-t"></div></div>`, true);
+  const draw = () => {
+    const rows = reportRows($('r-m').value, $('r-p').value);
+    $('r-t').innerHTML = rows.length ? `<table class="tbl"><thead><tr>${REP_HEAD.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p class="empty">Tháng này chưa có lịch thực hiện.</p>';
+  };
+  $('r-m').onchange = draw; $('r-p').onchange = draw; draw();
+  $('r-csv').onclick = () => {
+    const rows = reportRows($('r-m').value, $('r-p').value);
+    const q = c => `"${String(c).replace(/"/g,'""')}"`;
+    const csv = '\ufeff' + [REP_HEAD, ...rows].map(r => r.map(q).join(',')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8' }));
+    a.download = `bao-cao-${$('r-m').value}.csv`; a.click(); URL.revokeObjectURL(a.href);
+  };
+}
+
+/* ---------- quản lý tên (trưởng phòng) ---------- */
+async function openAdmin(){
+  let r; try { r = await api('adminUsers'); } catch(x){ return toast(x.message); }
+  showModal(`<div class="mh"><div><h2>Quản lý tên</h2><div class="sub">Duyệt tên mới, đặt lại PIN khi quên</div></div><button class="x" onclick="closeModal()" aria-label="Đóng">×</button></div>
+    <div class="mb"><div class="scroll"><table class="tbl"><thead><tr><th>Tên</th><th>Vai trò</th><th>Tình trạng</th><th></th></tr></thead><tbody>
+    ${r.users.map(u => `<tr><td>${esc(u.ten)}</td><td>${ROLE_ALL[u.vaitro] || ''}</td><td>${u.duyet === 'TRUE' ? 'Đã duyệt' : '<b>Chờ duyệt</b>'}</td>
+      <td>${u.duyet !== 'TRUE' ? `<button class="btn sm primary" data-op="approve" data-n="${esc(u.ten)}">Duyệt</button> ` : ''}
+      <button class="btn sm" data-op="reset" data-n="${esc(u.ten)}">Đặt lại PIN</button>
+      ${u.quantri === 'TRUE' ? '' : `<button class="btn sm danger" data-op="delete" data-n="${esc(u.ten)}">Xóa</button>`}</td></tr>`).join('')}
+    </tbody></table></div></div>`, true);
+  document.querySelectorAll('[data-op]').forEach(b => b.onclick = async () => {
+    const op = b.dataset.op, ten = b.dataset.n; let pin;
+    if (op === 'reset'){ pin = prompt(`PIN mới 4 số cho ${ten}:`); if (!pin) return; }
+    if (op === 'delete' && !confirm(`Xóa tên ${ten}?`)) return;
+    try { await api('adminUser', { op, ten, pin }); toast('Đã cập nhật'); openAdmin(); } catch(x){ toast(x.message); }
+  });
+}
+
+boot();
+</script>
+</body>
+</html>
